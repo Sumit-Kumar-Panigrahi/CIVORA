@@ -1,26 +1,72 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --civora-primary: #145c45;
+  --civora-primary-hover: #0f4735;
+  --civora-primary-foreground: #ffffff;
+  --civora-secondary: #2f9e72;
+  --civora-secondary-foreground: #ffffff;
+  --civora-accent-blue: #eaf3ff;
+  --civora-accent-blue-text: #1d4ed8;
+  --civora-background: #f8faf8;
+  --civora-surface: #ffffff;
+  --civora-text: #17231f;
+  --civora-muted-text: #52635d;
+  --civora-border: #dce5e0;
+  --civora-ring: #145c45;
+
+  --civora-success-bg: #e8f7f0;
+  --civora-success-text: #145c45;
+  --civora-warning-bg: #fef3c7;
+  --civora-warning-text: #b45309;
+  --civora-critical-bg: #fee2e2;
+  --civora-critical-text: #b91c1c;
+  --civora-info-bg: #eaf3ff;
+  --civora-info-text: #1d4ed8;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-background: var(--civora-background);
+  --color-foreground: var(--civora-text);
+  --color-surface: var(--civora-surface);
+  --color-primary: var(--civora-primary);
+  --color-primary-hover: var(--civora-primary-hover);
+  --color-secondary: var(--civora-secondary);
+  --color-accent-blue: var(--civora-accent-blue);
+  --color-muted: var(--civora-muted-text);
+  --color-border: var(--civora-border);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--civora-background);
+  color: var(--civora-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
