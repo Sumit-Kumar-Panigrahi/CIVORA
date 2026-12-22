@@ -25,6 +25,15 @@ export interface PublicShellProps {
 export function PublicShell({ children }: PublicShellProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAF8] text-[#17231F]">
       <header className="sticky top-0 z-40 border-b border-[#DCE5E0] bg-white/95 backdrop-blur-xs">
@@ -41,7 +50,7 @@ export function PublicShell({ children }: PublicShellProps) {
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-sm font-medium text-[#52635D] transition-colors hover:text-[#145C45]"
+                className="rounded-md px-1.5 py-1 text-sm font-medium text-[#52635D] transition-colors hover:text-[#145C45] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145C45]"
               >
                 {item.label}
               </Link>
@@ -59,7 +68,7 @@ export function PublicShell({ children }: PublicShellProps) {
 
           <button
             type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE5E0] text-[#17231F] md:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE5E0] text-[#17231F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145C45] md:hidden"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}

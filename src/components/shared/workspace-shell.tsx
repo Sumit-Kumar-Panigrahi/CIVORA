@@ -36,6 +36,15 @@ export function WorkspaceShell({
 }: WorkspaceShellProps) {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sidebarOpen]);
+
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-6">
@@ -67,7 +76,7 @@ export function WorkspaceShell({
               href={item.href}
               onClick={() => setSidebarOpen(false)}
               className={cn(
-                "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145C45]",
                 item.active
                   ? "bg-[#145C45] text-white"
                   : "text-[#52635D] hover:bg-[#F8FAF8] hover:text-[#17231F]"
@@ -113,9 +122,10 @@ export function WorkspaceShell({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE5E0] text-[#17231F] lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCE5E0] text-[#17231F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#145C45] lg:hidden"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
+              aria-expanded={sidebarOpen}
             >
               <Menu className="h-5 w-5" />
             </button>
