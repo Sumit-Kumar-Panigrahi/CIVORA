@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {
   Building2,
   ClipboardCheck,
@@ -54,6 +55,16 @@ import { PageHeader } from "@/components/shared/page-header";
 import { PublicShell } from "@/components/shared/public-shell";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
+
+export const metadata: Metadata = {
+  title: "Design System & UI Foundation",
+  description:
+    "Internal Phase 1 brand tokens, typography, and reusable UI primitives preview.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 const BRAND_SWATCHES = [
   { name: "Primary Forest Green", hex: "#145C45" },
