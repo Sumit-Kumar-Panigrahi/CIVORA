@@ -20,29 +20,39 @@ No credentials are needed during Phase 0. When later phases begin, secrets must 
 
 | Service | Purpose | Phase Needed | Free Tier Available? | Where to Obtain |
 | :--- | :--- | :--- | :--- | :--- |
-| **Supabase** | PostgreSQL DB, Auth (Email OTP), Private Storage | Phase 3 | **Yes** (500 MB DB, 1 GB Storage, 50k MAU) | [supabase.com](https://supabase.com) Dashboard → Project Settings → API |
-| **Google Gemini API** | Complaint classification, priority, routing, insights, ops assistant | Phase 9 | **Yes** (Free tier with rate limits via Google AI Studio) | [aistudio.google.com](https://aistudio.google.com) → Get API Key |
+| **MongoDB Atlas** | Managed primary database (`civora_demo`, `civora_test`, `civora_prod`) | Phase 3 | **Yes** (M0 Dev/Demo tier `[Requires Current Verification]`) | [mongodb.com/atlas](https://www.mongodb.com/atlas) |
+| **Clerk** | Independent user authentication, Email OTP & session JWTs | Phase 3 / 4 | **Yes** (Developer tier `[Requires Current Verification]`) | [clerk.com](https://clerk.com) Dashboard |
+| **Cloudflare R2** | Private S3-compatible object storage for photos & documents | Phase 3 / 6 | **Yes** (Free tier `[Requires Current Verification]`) | [dash.cloudflare.com](https://dash.cloudflare.com) → R2 |
+| **Google Gemini API** | Complaint classification, priority, routing, insights, ops assistant | Phase 9 | **Yes** (Free tier `[Requires Current Verification]`) | [aistudio.google.com](https://aistudio.google.com) → Get API Key |
 | **GitHub** | Version control & Vercel CI/CD integration | Phase 1 | **Yes** (Unlimited public/private repos) | [github.com](https://github.com) |
-| **Vercel** | Next.js hosting & serverless deployment | Phase 12 | **Yes** (Hobby tier for non-commercial/demo; Pro for commercial orgs) | [vercel.com](https://vercel.com) |
-| **SMTP Provider (Optional)** | Custom branded OTP/invite emails (Supabase has built-in rate-limited email for dev) | Phase 4 / 12 | **Yes** (e.g., Resend free tier: 3,000 emails/mo) | Resend / Postmark / Institutional SMTP |
+| **Vercel** | Next.js hosting & serverless deployment | Phase 12 | **Yes** (Hobby tier `[Requires Current Verification]`) | [vercel.com](https://vercel.com) |
 
 ---
 
-## 3. Planned `.env.local` Template (Do Not Create Until Phase 1/3)
+## 3. Planned `.env.local` Template (Do Not Commit)
 
 ```env
-# Supabase (Phase 3+)
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-
-# Google Gemini AI (Phase 9+)
-GEMINI_API_KEY=
-
 # App Configuration
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# MongoDB Atlas (Phase 3+, Server-Only)
+MONGODB_URI=
+MONGODB_DB_NAME=civora_demo
+
+# Clerk Authentication (Phase 3/4+)
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+CLERK_SECRET_KEY=
+
+# Cloudflare R2 Private Storage (Phase 3/6+, Server-Only)
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
+R2_BUCKET_NAME=civora-demo-private
+
+# Google Gemini AI (Phase 9+, Server-Only)
+GEMINI_API_KEY=
 ```
 
 **Security Rules:**
-- `SUPABASE_SERVICE_ROLE_KEY` and `GEMINI_API_KEY` must **never** be prefixed with `NEXT_PUBLIC_` and must only be imported in server-only modules.
+- `MONGODB_URI`, `CLERK_SECRET_KEY`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `GEMINI_API_KEY` must **never** be prefixed with `NEXT_PUBLIC_` and must only be imported in `server-only` modules.
 - `.env.local` must be listed in `.gitignore` before any credentials are added.

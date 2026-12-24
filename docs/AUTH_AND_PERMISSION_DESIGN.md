@@ -1,12 +1,14 @@
 # Civora — Authentication & Permission Design
 
-## 1. Authentication Flows (Supabase Auth)
+## 1. Authentication Flows (Clerk + MongoDB RBAC)
+
+> **Separation of Concerns:** Clerk authenticates user identity (`authProviderId` + verified `email`). Civora's MongoDB `institution_memberships` collection controls institution affiliation, roles, departments, approval status, and permissions.
 
 ### 1.1 Registration (Students & Faculty)
 1. User submits **Full Name**, **Email**, **Password** (min 8 chars, complexity enforced), **Institution** (selected from active institutions or via institutional code), and requested role (`student` or `faculty`).
-2. Supabase Auth creates the user and sends a **6-digit Email OTP** to verify ownership.
+2. Clerk creates the identity and sends a **6-digit Email OTP** to verify ownership.
 3. User enters OTP on `/verify-email`.
-4. Upon verification, a database trigger/service creates `profiles` and `institution_memberships`:
+4. Upon verification, Civora's server-side onboarding handler creates `users` and `institution_memberships` documents in MongoDB:
    - **Students:** Institutional enrollment or verified institutional email, entering `pending_approval` where administrator approval is required by the institution (or `active` on the Demo Campus).
    - **Faculty:** Requires institutional verification and enters `pending_approval` until an Institution Administrator approves the membership (or may be onboarded directly via Administrator invitation).
 5. **Security Rule:** Users can **never** self-assign `admin` or `maintenance` roles during registration. Any attempt to tamper with role parameters is rejected server-side.
@@ -17,13 +19,13 @@
 
 ### 1.3 Returning Users & Session Management
 - Email + password sign-in via `/login`.
-- Session tokens stored in HTTP-only cookies managed by `@supabase/ssr`.
-- Next.js `middleware.ts` refreshes tokens and enforces authentication on `/student/*`, `/faculty/*`, `/maintenance/*`, and `/admin/*`.
+- Session JWTs managed via HTTP-only cookies by `@clerk/nextjs`.
+- Next.js `middleware.ts` (`clerkMiddleware`) verifies sessions and enforces authentication on `/student/*`, `/faculty/*`, `/maintenance/*`, and `/admin/*`.
 
 ### 1.4 Password Recovery
 - User requests reset on `/forgot-password`.
-- Supabase Auth sends a time-limited recovery email link pointing to `/reset-password`.
-- User sets a new password after Supabase verifies the recovery token.
+- Clerk sends a time-limited recovery email/code pointing to `/reset-password`.
+- User sets a new password after Clerk verifies the recovery token.
 
 ---
 
@@ -51,12 +53,11 @@
 ## 3. Multi-Layer Security Enforcement
 
 1. **Server-Side Verification:** Every Server Action and API Route calls `requireAuthContext(allowedRoles)` which:
-   - Calls `supabase.auth.getUser()` (server-verified JWT).
-   - Queries `institution_memberships` joined with `roles` to confirm `status = 'active'` and role membership.
-2. **PostgreSQL Row Level Security (RLS):**
-   - Enabled on **100% of domain tables**.
-   - Helper SQL functions (`auth_institution_id()`, `auth_role()`, `is_institution_admin()`) evaluate `auth.uid()` against `institution_memberships`.
-   - Cross-institution queries return 0 rows at the PostgreSQL level.
-3. **Private Storage Access:**
-   - All attachment buckets are `public = false`.
-   - Signed URLs (60–300s TTL) are minted only after server-side permission checks confirm the user is authorized to view the parent complaint, work order, or asset.
+   - Calls Clerk `auth()` (server-verified JWKS session).
+   - Queries MongoDB `institution_memberships` and `institutions` to confirm `status === 'active'` and role membership.
+2. **Tenant-Scoped Repositories & `$jsonSchema`:**
+   - All domain queries execute through `TenantRepository` wrappers that automatically inject `{ institutionId: ctx.institutionId }` into every filter, update, and aggregation `$match`.
+   - MongoDB `$jsonSchema` validators require `institutionId` on every tenant document.
+3. **Private Storage Access (Cloudflare R2):**
+   - All buckets are private (`Public Access: Disabled`).
+   - Presigned URLs (60–300s TTL) are minted only after server-side permission checks confirm the user is authorized to view the parent complaint, work order, or asset.

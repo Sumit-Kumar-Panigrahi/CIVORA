@@ -4,12 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/page-header";
 import { SectionContainer } from "@/components/public/section-container";
 import { DirectoryExplorer } from "@/components/public/directory-explorer";
-import { DEMO_CAMPUS_NAME } from "@/lib/public-demo-data";
 
 export const metadata: Metadata = {
   title: "Campus Directory",
   description:
-    "Explore publicly visible campus buildings and facilities for Civora University — Demo Campus.",
+    "Explore publicly visible campus buildings and facilities shared by participating institutions on Civora.",
 };
 
 export default function CampusDirectoryPage() {
@@ -18,8 +17,8 @@ export default function CampusDirectoryPage() {
       <div className="space-y-6">
         <PageHeader
           title="Public Campus Directory"
-          description={`Browse publicly visible buildings and facilities for ${DEMO_CAMPUS_NAME}.`}
-          actions={<Badge variant="info">Demo Campus Data</Badge>}
+          description="Browse publicly visible campus buildings and facilities shared by participating institutions."
+          actions={<Badge variant="info">Public Directory</Badge>}
         />
 
         <div
@@ -35,10 +34,10 @@ export default function CampusDirectoryPage() {
               Public Visibility &amp; Privacy Boundary
             </p>
             <p className="text-xs leading-relaxed text-[#52635D]">
-              This directory displays illustrative demonstration records for{" "}
-              <strong>{DEMO_CAMPUS_NAME}</strong> marked{" "}
+              This directory displays only institution-approved public records
+              marked{" "}
               <code>is_public = true</code>. Private hostels, restricted
-              laboratories, personal records, and confidential institutional
+              buildings, personal records, and confidential institutional
               information are never exposed publicly.
             </p>
           </div>

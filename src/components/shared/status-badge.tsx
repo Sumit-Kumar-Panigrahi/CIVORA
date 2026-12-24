@@ -7,6 +7,8 @@ const STATUS_STYLE_MAP: Record<
 > = {
   available: { label: "Available", variant: "success" },
   active: { label: "Active", variant: "success" },
+  occupied: { label: "Occupied", variant: "warning" },
+  maintenance: { label: "Maintenance", variant: "info" },
   approved: { label: "Approved", variant: "success" },
   resolved: { label: "Resolved", variant: "success" },
   completed: { label: "Completed", variant: "success" },

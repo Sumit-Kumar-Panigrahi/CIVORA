@@ -1,5 +1,7 @@
 # Civora — Database Design
 
+> **Architecture Revision Notice (Phase 3):** Civora has migrated its primary database design from Supabase PostgreSQL to **MongoDB Atlas** (with independent Clerk authentication and Cloudflare R2 private storage) to minimize local 8 GB RAM overhead and decouple infrastructure services. See [PHASE_3_DATABASE_ARCHITECTURE.md](./PHASE_3_DATABASE_ARCHITECTURE.md) and [PHASE_3_DATABASE_SCHEMA.md](./PHASE_3_DATABASE_SCHEMA.md) for the canonical MongoDB collection schemas, `$jsonSchema` validators, compound indexes, and ACID transaction booking-concurrency strategy.
+
 ## 1. Design Principles
 
 - **Multi-Institution Ready:** Every institutional entity carries `institution_id` (UUID) for strict tenant isolation via PostgreSQL Row Level Security (RLS).

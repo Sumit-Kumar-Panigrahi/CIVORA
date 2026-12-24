@@ -2,25 +2,25 @@
 
 ## 1. Architectural Style: Modular Monolith
 
-Civora is architected as a **modular monolith** built on Next.js App Router, TypeScript, and Supabase. This avoids premature microservices, separate backend servers, or external message brokers while preserving strict domain boundaries so modules can scale or extract cleanly in the future.
+Civora is architected as a **modular monolith** built on Next.js App Router, TypeScript, MongoDB Atlas, Clerk, and Cloudflare R2. This avoids premature microservices, separate backend servers, or local database containers while preserving strict domain boundaries so modules can scale or extract cleanly in the future.
 
 ```mermaid
 flowchart TB
     Client["Browser / Client (Next.js App Router + Tailwind + shadcn/ui + Leaflet + Recharts)"]
-    Edge["Next.js Middleware (Session Refresh & Route Guard)"]
+    Edge["Next.js Middleware (Clerk Session Verification & Route Guard)"]
     App["Next.js Server Components, Server Actions & Route Handlers"]
-    Services["Modular Domain Services (Infrastructure, Complaints, Maintenance, Assets, Bookings, AI, Analytics, Notifications)"]
+    Services["Modular Domain Services & Tenant-Scoped Repositories"]
     Zod["Zod Validation & RBAC Policy Guard"]
-    SupaAuth["Supabase Auth (Email/Password, Email OTP, Recovery)"]
-    SupaDB["Supabase PostgreSQL (Relational Schema + RLS + btree_gist)"]
-    SupaStore["Supabase Storage (Private Buckets + Signed URLs)"]
+    Clerk["Clerk (Authentication & Email OTP)"]
+    MongoDB["MongoDB Atlas (Document Schema + $jsonSchema + ACID Tx)"]
+    R2["Cloudflare R2 (Private Buckets + Signed URLs)"]
     Gemini["Google Gemini API (Structured JSON & Multimodal Vision)"]
 
     Client --> Edge --> App
     App --> Zod --> Services
-    Services --> SupaAuth
-    Services --> SupaDB
-    Services --> SupaStore
+    Services --> Clerk
+    Services --> MongoDB
+    Services --> R2
     Services --> Gemini
 ```
 
@@ -47,24 +47,24 @@ All business logic lives in typed server-side service modules—never directly i
 - `audit.service.ts`: Append-only `audit_logs` writer for security and operational events.
 
 ### 2.3 Database Communication
-- **Server-side queries:** Executed via `@supabase/ssr` using the authenticated user's JWT so **PostgreSQL Row Level Security (RLS)** enforces institution and role isolation at the database layer.
-- **Privileged system operations:** Strictly scoped server-only `service_role` client used only for controlled operations (e.g., initial institution provisioning, invite token verification, background AI batch jobs, audit log writes where user RLS restricts direct inserts) after explicit server-side authorization checks.
+- **Tenant-Scoped Repositories (`src/lib/repositories/*`):** Executed via the official `mongodb` Node.js driver using a cached server-only `MongoClient` singleton (`src/lib/db/client.ts`). Every query and aggregation automatically injects `{ institutionId: ctx.institutionId }` from the verified server `AuthContext`.
+- **Database Integrity:** Enforced via MongoDB `$jsonSchema` collection validators, compound unique indexes, and multi-document ACID transactions (`session.withTransaction`).
 
 ### 2.4 Authentication & Session Management
-- Supabase Auth manages password hashing, Email OTP verification, and recovery tokens.
-- `@supabase/ssr` stores HTTP-only, secure session cookies refreshed by Next.js `middleware.ts`.
-- Every Server Action and Route Handler re-validates the session (`getUser()`, never trusting `getSession()` alone) and verifies `institution_memberships` + `role` before executing business logic.
+- **Clerk** manages user authentication, password hashing, Email OTP verification, and session JWTs.
+- Next.js `middleware.ts` (`clerkMiddleware`) protects workspace routes (`/student/*`, `/faculty/*`, `/maintenance/*`, `/admin/*`).
+- Every Server Action and Route Handler calls `requireAuthContext(allowedRoles)` to verify the Clerk session and load active `institution_memberships` + `role` from MongoDB before executing business logic.
 
 ### 2.5 Permission Enforcement (Defense in Depth)
 1. **Middleware:** Redirects unauthenticated users away from workspace routes.
-2. **Layout / Server Component Guard:** Verifies active membership status (`active`, not `pending` or `suspended`) and role.
+2. **Layout / Server Component Guard:** Verifies active membership status (`active`, not `pending_approval` or `suspended`) and role in MongoDB.
 3. **Service Layer Guard:** Enforces fine-grained permissions (e.g., student can only view own complaints; faculty can only view own/department assets).
-4. **PostgreSQL RLS:** Final enforcement boundary ensuring cross-institution or unauthorized row access is impossible even if application code has a bug.
+4. **Tenant-Scoped Repository & `$jsonSchema`:** Final enforcement boundary ensuring cross-institution queries or missing `institutionId` writes are structurally blocked.
 
 ### 2.6 File Upload & Storage
-- Complaint photos, inspection photos, and asset documents are uploaded to **private** Supabase Storage buckets (`complaint-attachments`, `inspection-attachments`, `asset-documents`) scoped by `{institution_id}/{entity_id}/{uuid}.{ext}`.
-- Uploads are validated for MIME type (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`) and max size (e.g., 5 MB).
-- Viewing files requires generating short-lived **signed URLs** on the server after verifying the user's RLS/permission to access the parent entity.
+- Complaint photos, inspection photos, and asset documents are uploaded to **private** Cloudflare R2 buckets (`civora-demo-private` / `civora-prod-private`) scoped by `{institutionId}/{domain}/{entityId}/{uuid}.{ext}`.
+- Uploads are validated for MIME type (`image/jpeg`, `image/png`, `image/webp`, `application/pdf`) and max size (5 MB images, 10 MB PDFs).
+- Viewing files requires generating short-lived **presigned URLs** (`@aws-sdk/s3-request-presigner`, 60–300s TTL) on the server after verifying the user's tenant and entity permission.
 
 ### 2.7 AI Processing
 - All Gemini calls run strictly on the server via `ai.service.ts`.
@@ -76,7 +76,7 @@ All business logic lives in typed server-side service modules—never directly i
 - UI displays unread badge counts and a dedicated `/notifications` inbox per role.
 
 ### 2.9 Analytics Processing
-- All KPIs and charts are computed via parameterized PostgreSQL queries / views / RPC functions over actual persisted tables (`complaints`, `work_orders`, `bookings`, `assets`).
+- All KPIs and charts are computed via tenant-scoped MongoDB aggregation pipelines (`$match: { institutionId }` first stage) over persisted collections (`complaints`, `work_orders`, `bookings`, `assets`).
 - No hardcoded metrics; empty states render cleanly when an institution has zero records.
 
 ### 2.10 Error Handling, Logging & Auditing
@@ -87,6 +87,8 @@ All business logic lives in typed server-side service modules—never directly i
 
 ### 2.11 Deployment Architecture
 - **Frontend & Backend:** Vercel (Next.js App Router serverless functions + static/ISR public pages).
-- **Database, Auth & Storage:** Supabase Cloud (managed PostgreSQL, Auth, Storage).
+- **Database:** MongoDB Atlas (managed cloud cluster; separate Demo & Production databases).
+- **Authentication:** Clerk (independent identity provider; separate Dev/Demo & Production instances).
+- **Storage:** Cloudflare R2 (private S3-compatible object storage; separate Demo & Production buckets).
 - **AI:** Google Gemini API over HTTPS from Vercel serverless functions.
-- **Environments:** `local` (dev), `preview` (PR verification), `production` (live + isolated Demo Campus).
+- **Environments:** `demo` (local Next.js + Atlas Demo DB), `test` (Atlas Test DB), `production` (live Atlas Production DB).
